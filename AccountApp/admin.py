@@ -1,78 +1,46 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import User, Doctor, Patient, Specialty
-from AppointmentApp.admin import AppointmentInline
+from AppointmentApp.models import Appointment
+from .models import Doctor, Patient, Specialty, User
 
 
-# ---------------------------------------------------------------------------
-# 3.4 — User : CustomUserAdmin héritant de UserAdmin
-# ---------------------------------------------------------------------------
 @admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    """
-    Le mot de passe est toujours haché grâce à UserAdmin.
-    add_fieldsets ajoute prénom, nom et e-mail au formulaire de création.
-    """
+class UserAdminPerso(UserAdmin):
+    """Configuration admin pour le modèle User personnalisé."""
+
     add_fieldsets = UserAdmin.add_fieldsets + (
-        (None, {"fields": ("first_name", "last_name", "email")}),
+        ("Information", {
+            'fields': ("email", "first_name", "last_name"),
+        }),
     )
 
 
-# ---------------------------------------------------------------------------
-# 3.1 — Specialty
-# ---------------------------------------------------------------------------
-@admin.register(Specialty)
-class SpecialtyAdmin(admin.ModelAdmin):
-    list_display = ('name',)
-    search_fields = ('name',)
-    ordering = ('name',)
+class AppointmentStocked(admin.StackedInline):
+    """Inline des rendez-vous affiché dans la fiche médecin."""
+
+    model = Appointment
+    fk_name = 'doctor'
+    extra = 1
 
 
-# ---------------------------------------------------------------------------
-# 3.2 — Doctor
-# ---------------------------------------------------------------------------
+class _PasswordHashAdminMixin:
+    """Hache le mot de passe lors de la création depuis l'admin."""
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(obj.password)
+        return super().save_model(request, obj, form, change)
+
+
 @admin.register(Doctor)
-class DoctorAdmin(admin.ModelAdmin):
-    list_display = ('last_name', 'first_name', 'license_number', 'phone')
-    list_filter = ('specialties',)
-    search_fields = ('license_number', 'last_name', 'first_name')
-    ordering = ('last_name',)
-    filter_horizontal = ('specialties',)
-
-    # 3.6 — fieldsets (sections Compte et Médecin)
-    fieldsets = (
-        ("Compte", {"fields": ("username", "first_name", "last_name", "email")}),
-        ("Médecin", {"fields": ("license_number", "phone", "specialties")}),
-    )
-
-    # get_readonly_fields : license_number non modifiable après création
-    def get_readonly_fields(self, request, obj=None):
-        if obj:  # Modification d'un objet existant
-            return self.readonly_fields + ('license_number',)
-        return self.readonly_fields
+class DoctorPersoClass(_PasswordHashAdminMixin, admin.ModelAdmin):
+    inlines = [AppointmentStocked]
 
 
-# ---------------------------------------------------------------------------
-# 3.3 + 3.5 — Patient (avec AppointmentInline)
-# ---------------------------------------------------------------------------
 @admin.register(Patient)
-class PatientAdmin(admin.ModelAdmin):
-    list_display = ('last_name', 'first_name', 'national_id', 'phone', 'birth_date')
-    search_fields = ('last_name', 'first_name', 'national_id')
-    ordering = ('last_name',)
+class PatientPersoClass(_PasswordHashAdminMixin, admin.ModelAdmin):
+    pass
 
-    # 3.5 — inline : historique des rendez-vous dans la fiche du patient
-    inlines = [AppointmentInline]
 
-    # 3.6 — fieldsets (sections Compte et Patient)
-    fieldsets = (
-        ("Compte", {"fields": ("username", "first_name", "last_name", "email")}),
-        ("Patient", {"fields": ("national_id", "phone", "birth_date")}),
-    )
-
-    # get_readonly_fields : national_id non modifiable après création
-    def get_readonly_fields(self, request, obj=None):
-        if obj:  # Modification d'un objet existant
-            return self.readonly_fields + ('national_id',)
-        return self.readonly_fields
+admin.site.register(Specialty)

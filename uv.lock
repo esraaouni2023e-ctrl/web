@@ -1,6 +1,6 @@
 version = 1
 revision = 5
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 
 [[package]]
 name = "asgiref"
@@ -34,7 +34,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "django", specifier = "==5.2.*" }]
+requires-dist = [{ name = "django", specifier = ">=5.2,<5.3" }]
 
 [[package]]
 name = "sqlparse"

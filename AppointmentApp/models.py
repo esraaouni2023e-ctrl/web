@@ -1,5 +1,5 @@
 from django.db import models
-from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
@@ -67,29 +67,23 @@ class Appointment(models.Model):
         un rendez-vous passé doit rester modifiable (ex. pour ajouter l'ordonnance).
         """
         super().clean()
-        if self.appointment_date:
-            # À la création (pas encore de pk) ou si la date a été modifiée
-            if not self.pk:
-                # Création : la date doit être dans le futur
-                if self.appointment_date <= timezone.now():
-                    raise models.ValidationError({
-                        'appointment_date': "La date du rendez-vous doit être postérieure à maintenant."
-                    })
-            else:
-                # Modification : vérifier seulement si la date a changé
-                try:
-                    old = Appointment.objects.get(pk=self.pk)
-                    if old.appointment_date != self.appointment_date:
-                        if self.appointment_date <= timezone.now():
-                            raise models.ValidationError({
-                                'appointment_date': "La date du rendez-vous doit être postérieure à maintenant."
-                            })
-                except Appointment.DoesNotExist:
-                    # Objet pas encore en base (cas limite)
-                    if self.appointment_date <= timezone.now():
-                        raise models.ValidationError({
-                            'appointment_date': "La date du rendez-vous doit être postérieure à maintenant."
-                        })
+        if not self.appointment_date:
+            return
+
+        date_changed = True
+        if self.pk:
+            old_date = (
+                Appointment.objects.filter(pk=self.pk)
+                .values_list('appointment_date', flat=True)
+                .first()
+            )
+            if old_date is not None:
+                date_changed = old_date != self.appointment_date
+
+        if date_changed and self.appointment_date <= timezone.now():
+            raise ValidationError({
+                'appointment_date': "La date du rendez-vous doit être postérieure à maintenant."
+            })
 
     def __str__(self):
         return f"RDV {self.doctor} — {self.patient} le {self.appointment_date}"

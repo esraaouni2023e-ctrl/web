@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.core.validators import MinLengthValidator, RegexValidator
 from django.utils import timezone
 
@@ -24,7 +25,7 @@ class Specialty(models.Model):
 def validate_past_date(value):
     """Vérifie que la date est antérieure à la date du jour."""
     if value >= timezone.localdate():
-        raise models.ValidationError(
+        raise ValidationError(
             "La date de naissance doit être antérieure à la date du jour."
         )
 

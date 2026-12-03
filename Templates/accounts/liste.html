@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>List of specialists</title>
+</head>
+<body>
+    <h1>List of specialists</h1>
+    <ul>
+        {% for specialty in specialties %}
+            <li>{{ specialty.name }}</li>
+        {% empty %}
+            <li>No specialties available.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
